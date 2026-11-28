@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Наша компания</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@600;800&display=swap">
+<style>
+:root{--bg:#eef0f6;--card:#fff;--ink:#1b1f3b;--mute:#6a6f8c;--line:#dde0ec;--acc:#3d5afe;--accink:#fff;--hot:#ffc93c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12142a;--card:#1c1f3b;--ink:#eef0ff;--mute:#9a9fc4;--line:#2d3158;--acc:#7b8cff;--accink:#12142a}}
+:root[data-theme="dark"]{--bg:#12142a;--card:#1c1f3b;--ink:#eef0ff;--mute:#9a9fc4;--line:#2d3158;--acc:#7b8cff;--accink:#12142a}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Manrope,system-ui,sans-serif;min-height:100vh}
+h1,h2{font-family:Unbounded,Manrope,sans-serif;margin:0}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 96px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 12px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{font:600 15px Manrope,sans-serif;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;background:var(--acc);color:var(--accink)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+a.btn{display:inline-block;text-decoration:none;font-weight:600;border-radius:12px;padding:12px 16px;background:var(--acc);color:var(--accink)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.mute{color:var(--mute);font-size:14px}
+.hero{padding:40px 0 20px}.hero h1{font-size:34px;line-height:1.1}
+.nav{position:fixed;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px}
+.nav button{background:transparent;color:var(--mute);flex:1;max-width:120px;padding:8px 4px;font-size:13px}
+.nav button.on{color:var(--acc);font-weight:800}
+.nav span{display:block;font-size:22px}
+.stories{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}
+.story{flex:0 0 auto;width:120px;min-height:150px;border-radius:16px;padding:10px;background:linear-gradient(160deg,var(--acc),var(--hot));color:#111;font-weight:600;font-size:14px;word-break:break-word}
+.story small{display:block;font-weight:400;margin-top:6px}
+.msg{padding:8px 12px;border-radius:14px;background:var(--bg);margin:0 0 8px;max-width:85%}
+.msg.me{background:var(--acc);color:var(--accink);margin-left:auto}
+.msg b{display:block;font-size:12px;opacity:.7}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.top h2{font-size:18px}.top button{flex:none;padding:8px 12px}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;background:var(--bg);font-size:13px;margin:2px 4px 0 0}
+.hide{display:none}
+button.sm{padding:4px 10px;font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav class="nav hide" id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL='ВСТАВЬ_PROJECT_URL';
+const SUPABASE_KEY='ВСТАВЬ_ANON_PUBLIC_KEY';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let me=null,tab='plans',mode='in',call='video',invite='',D={profiles:[],plans:[],members:[],posts:[],msgs:[]};
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'сейчас':m<60?m+' мин назад':Math.round(m/60)+' ч назад'};
+const nick=id=>(D.profiles.find(p=>p.id===id)||{nick:'удалён'}).nick;
+const isAdmin=()=>me&&me.role==='admin';
+const ERR={wrong_code:'Код не подходит. Попроси друга прислать правильный',nick_taken:'Этот ник уже занят',forbidden:'Нет прав для этого действия',last_admin:'Нельзя снять последнего админа',short_code:'Код должен быть не короче четырёх символов',cannot_remove_self:'Себя исключить нельзя'};
+const errText=e=>{const t=(e&&e.message)||'';for(const k in ERR)if(t.includes(k))return ERR[k];if(/invalid login/i.test(t))return 'Неверный ник или пароль';return 'Ошибка: '+t};
+async function mail(n){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(n.trim().toLowerCase()));
+  return Array.from(new Uint8Array(h)).slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('')+'@company.local'}
+const room=()=>'company-'+(sessionStorage.getItem('rm')||'room');
+
+async function auth(){
+  const n=$('#nick').value.trim(),pw=$('#pw').value,code=mode==='up'?$('#code').value.trim():'',err=$('#err');
+  if(n.length<2){err.textContent='Ник должен быть не короче двух символов';return}
+  if(pw.length<6){err.textContent='Пароль должен быть не короче шести символов';return}
+  if(mode==='up'&&code.length<4){err.textContent='Код приглашения должен быть не короче четырёх символов';return}
+  err.textContent='Подожди секунду…';
+  const email=await mail(n);let r;
+  if(mode==='up'){
+    r=await sb.auth.signUp({email,password:pw});
+    if(r.error&&/already/i.test(r.error.message))r=await sb.auth.signInWithPassword({email,password:pw});
+    if(r.error){err.textContent=errText(r.error);return}
+    const j=await sb.rpc('join_company',{p_code:code,p_nick:n});
+    if(j.error){await sb.auth.signOut();err.textContent=errText(j.error);return}
+    sessionStorage.setItem('rm',code.toLowerCase().replace(/[^a-zа-я0-9]/gi,''));
+  }else{
+    r=await sb.auth.signInWithPassword({email,password:pw});
+    if(r.error){err.textContent=errText(r.error);return}
+  }
+  await start();
+}
+async function logout(){await sb.auth.signOut();me=null;render()}
+
+async function start(){
+  const {data:{user}}=await sb.auth.getUser();
+  if(!user){me=null;render();return}
+  const {data:p}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+  if(!p){await sb.auth.signOut();me=null;render();return}
+  me=p;await load();render();
+  if(!window.chan){window.chan=sb.channel('all');
+    ['profiles','plans','plan_members','posts','messages'].forEach(t=>chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>load().then(render)));
+    chan.subscribe();}
+}
+async function load(){
+  const since=new Date(Date.now()-864e5).toISOString();
+  const [a,b,c,d,e]=await Promise.all([
+    sb.from('profiles').select('*').order('created_at'),
+    sb.from('plans').select('*').order('created_at',{ascending:false}),
+    sb.from('plan_members').select('*'),
+    sb.from('posts').select('*').gte('created_at',since).order('created_at',{ascending:false}),
+    sb.from('messages').select('*').order('created_at',{ascending:false}).limit(200)]);
+  D={profiles:a.data||[],plans:b.data||[],members:c.data||[],posts:d.data||[],msgs:(e.data||[]).reverse()};
+  const mm=D.profiles.find(p=>p.id===me.id);if(mm)me=mm;
+}
+
+function render(){
+  const app=$('#app'),nav=$('#nav'),keep={},foc=document.activeElement&&document.activeElement.id;
+  document.querySelectorAll('#app input,#app textarea').forEach(e=>keep[e.id]=e.value);
+  if(!me){
+    nav.classList.add('hide');
+    app.innerHTML=`<div class="hero"><h1>Наша компания</h1><p class="mute">Закрытое место для своих: сборы, сторис, чат и созвоны.</p></div>
+    <div class="card"><div class="row" style="margin-bottom:10px"><button class="${mode==='in'?'':'ghost'}" onclick="mode='in';render()">Войти</button><button class="${mode==='up'?'':'ghost'}" onclick="mode='up';render()">Регистрация</button></div>
+    <input id="nick" placeholder="Ник" maxlength="20" autocomplete="username">
+    <input id="pw" type="password" placeholder="Пароль (от 6 символов)" autocomplete="${mode==='in'?'current-password':'new-password'}">
+    ${mode==='up'?'<input id="code" placeholder="Код приглашения от друга" maxlength="30">':''}
+    <p class="mute" id="err" style="margin:0 0 10px">${mode==='up'?'Регистрация только по приглашению. Первый участник сам задаёт код и становится админом.':'Введи ник и пароль, которые указал при регистрации.'}</p>
+    <button style="width:100%" onclick="auth()">${mode==='in'?'Войти':'Создать аккаунт'}</button></div>`;
+  }else{
+    nav.classList.remove('hide');
+    const T=[['plans','📸','Сборы'],['feed','💬','Лента'],['chat','📞','Чат'],['call','🎧','Созвон']];
+    if(isAdmin())T.push(['admin','⚙️','Админ']);
+    nav.innerHTML=T.map(t=>`<button class="${tab===t[0]?'on':''}" onclick="tab='${t[0]}';if(tab==='admin')loadInvite();else render()"><span>${t[1]}</span>${t[2]}</button>`).join('');
+    app.innerHTML=`<div class="top"><h2>Наша компания</h2><button class="ghost" onclick="logout()">Выйти (${esc(me.nick)})</button></div>`+VIEWS[tab]();
+    const c=$('#chatbox');if(c)c.scrollTop=c.scrollHeight;
+  }
+  for(const k in keep){const el=document.getElementById(k);if(el)el.value=keep[k]}
+  if(foc&&document.getElementById(foc))document.getElementById(foc).focus();
+}
+const del=(t,id,by)=>(by===me.id||isAdmin())?`<button class="ghost sm" onclick="rm('${t}',${id})">Удалить</button>`:'';
+
+const VIEWS={
+plans(){
+  const list=D.plans.map(p=>{const g=D.members.filter(m=>m.plan_id===p.id),on=g.some(m=>m.user_id===me.id);
+    return `<div class="card"><b>${esc(p.title)}</b><div class="mute">${esc(p.place_time||'время не указано')} · от ${esc(nick(p.author))}</div>
+    <div>${g.map(m=>`<span class="pill">${esc(nick(m.user_id))}</span>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="${on?'ghost':''}" onclick="go(${p.id},${on})">${on?'Не пойду':'Иду'}</button>${del('plans',p.id,p.author)}</div></div>`}).join('');
+  return `<div class="card"><b>Собрать друзей</b><input id="pt" placeholder="Что делаем? Например, шашлыки"><input id="pl" placeholder="Когда и где?"><button onclick="addPlan()">Создать сбор</button></div>`+(list||'<p class="mute">Сборов пока нет. Создай первый и позови друзей.</p>');
+},
+feed(){
+  const st=D.posts.map(p=>`<div class="story">${esc(p.body)}<small>${esc(nick(p.author))} · ${ago(p.created_at)}</small>${del('posts',p.id,p.author)}</div>`).join('');
+  return `<div class="card"><b>Сторис (24 часа)</b><textarea id="st" rows="2" maxlength="500" placeholder="Чем делишься сегодня?"></textarea><button onclick="addPost()">Опубликовать</button></div>`+(st?`<div class="stories">${st}</div>`:'<p class="mute">Свежих сторис нет. Они исчезают через 24 часа.</p>');
+},
+chat(){
+  const m=D.msgs.map(x=>`<div class="msg ${x.author===me.id?'me':''}"><b>${esc(nick(x.author))} · ${ago(x.created_at)}</b>${esc(x.body)} ${del('messages',x.id,x.author)}</div>`).join('');
+  return `<div class="card"><div id="chatbox" style="max-height:50vh;overflow:auto">${m||'<p class="mute">Сообщений нет. Напиши первым.</p>'}</div></div>
+  <div class="row"><input id="ct" maxlength="1000" placeholder="Сообщение" style="margin:0" onkeydown="if(event.key==='Enter')send()"><button style="flex:none" onclick="send()">Отправить</button></div>`;
+},
+call(){
+  const url='https://meet.jit.si/'+room()+(call==='voice'?'#config.startWithVideoMuted=true':'');
+  return `<div class="card"><b>Созвон</b><p class="mute">Откроется комната Jitsi. Название комнаты зависит от кода приглашения, поэтому находят её только свои.</p>
+  <div class="row" style="margin-bottom:12px"><button class="${call==='video'?'':'ghost'}" onclick="call='video';render()">📹 Видео</button><button class="${call==='voice'?'':'ghost'}" onclick="call='voice';render()">🎧 Голос</button></div>
+  <a class="btn" href="${url}" target="_blank" rel="noopener">Начать созвон</a></div>`;
+},
+admin(){
+  const L=D.profiles.map(p=>`<div class="card"><b>${esc(p.nick)}</b> <span class="pill">${p.role==='admin'?'админ':'участник'}</span>
+  ${p.id===me.id?'<span class="mute">это ты</span>':`<div class="row" style="margin-top:10px"><button class="ghost" onclick="role('${p.id}','${p.role==='admin'?'member':'admin'}')">${p.role==='admin'?'Снять админа':'Сделать админом'}</button><button class="ghost" onclick="kick('${p.id}')">Исключить</button></div>`}</div>`).join('');
+  return `<div class="card"><b>Код приглашения</b><input id="inv" value="${esc(invite)}"><button onclick="setInvite()">Сохранить код</button><p class="mute" style="margin:10px 0 0">Новый код нужен только новым участникам. Старые продолжают входить по паролю.</p></div><h2 style="font-size:16px;margin:16px 0 10px">Участники (${D.profiles.length})</h2>`+L;
+}};
+
+const run=async(p)=>{const r=await p;if(r.error)alert(errText(r.error));await load();render()};
+async function loadInvite(){const r=await sb.rpc('get_invite');invite=r.data||'';render()}
+const addPlan=()=>{const t=$('#pt').value.trim();if(!t){$('#pt').focus();return}const pl=$('#pl').value.trim();$('#pt').value='';$('#pl').value='';run(sb.from('plans').insert({title:t,place_time:pl}))};
+const go=(id,on)=>run(on?sb.from('plan_members').delete().eq('plan_id',id).eq('user_id',me.id):sb.from('plan_members').insert({plan_id:id}));
+const addPost=()=>{const t=$('#st').value.trim();if(!t){$('#st').focus();return}$('#st').value='';run(sb.from('posts').insert({body:t}))};
+const send=()=>{const t=$('#ct').value.trim();if(!t)return;$('#ct').value='';run(sb.from('messages').insert({body:t}))};
+const rm=(t,id)=>{if(confirm('Удалить?'))run(sb.from(t).delete().eq('id',id))};
+const role=(id,r)=>run(sb.rpc('set_role',{target:id,new_role:r}));
+const kick=id=>{if(confirm('Исключить участника?'))run(sb.rpc('remove_member',{target:id}))};
+const setInvite=async()=>{const c=$('#inv').value.trim();const r=await sb.rpc('change_invite',{new_code:c});if(r.error)alert(errText(r.error));else{invite=c;alert('Код сохранён')}};
+
+if(SUPABASE_URL.startsWith('ВСТАВЬ')){document.getElementById('app').innerHTML='<div class="card"><b>Сайт ещё не подключён</b><p class="mute">Открой index.html и впиши Project URL и anon public key в первых двух строках скрипта.</p></div>'}else start();
+</script>
+</body>
+</html>
