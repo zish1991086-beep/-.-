@@ -47,9 +47,9 @@ button.sm{padding:4px 10px;font-size:12px;margin-top:6px}
 <nav class="nav hide" id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-    const SUPABASE_URL ='https://dpakhtcanmyxkvvuppmp.supabase.co';
-    const SUPABASE_KEY ='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRwYWtodGNhbm15eGt2dnVwcG1wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTk3NjksImV4cCI6MjExMTQ3NTc2OX0.oZTJ3Ol8jZUr085JKx49118JKV8aZKiAC58siaUF0TY';
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SUPABASE_URL='https://dpakhtcanmyxkvvuppmp.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRwYWtodGNhbm15eGt2dnVwcG1wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTk3NjksImV4cCI6MjExMTQ3NTc2OX0.oZTJ3Ol8jZUr085JKx49118JKV8aZKiAC58siaUF0TY';
+const sb=SUPABASE_URL.startsWith('ВСТАВЬ')?null:supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let me=null,tab='plans',mode='in',call='video',invite='',D={profiles:[],plans:[],members:[],posts:[],msgs:[]};
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -59,7 +59,7 @@ const isAdmin=()=>me&&me.role==='admin';
 const ERR={wrong_code:'Код не подходит. Попроси друга прислать правильный',nick_taken:'Этот ник уже занят',forbidden:'Нет прав для этого действия',last_admin:'Нельзя снять последнего админа',short_code:'Код должен быть не короче четырёх символов',cannot_remove_self:'Себя исключить нельзя'};
 const errText=e=>{const t=(e&&e.message)||'';for(const k in ERR)if(t.includes(k))return ERR[k];if(/invalid login/i.test(t))return 'Неверный ник или пароль';return 'Ошибка: '+t};
 async function mail(n){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(n.trim().toLowerCase()));
-  return Array.from(new Uint8Array(h)).slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('')+'@company.local'}
+  return Array.from(new Uint8Array(h)).slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('')+'@gmail.com'}
 const room=()=>'company-'+(sessionStorage.getItem('rm')||'room');
 
 async function auth(){
