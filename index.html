@@ -63,18 +63,63 @@ button.sm{padding:4px 10px;font-size:12px;margin-top:6px}
 .opt small{display:block;font-weight:400;color:var(--mute);font-size:13px;margin-top:2px}
 .pickbox{display:flex;align-items:center;justify-content:center;min-height:130px;border:1px dashed var(--line);border-radius:14px;margin:0 0 10px;cursor:pointer;overflow:hidden;color:var(--mute)}
 .pickbox img{max-width:100%;max-height:260px;display:block}
+body.badge .nav{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+body.badge .wrap{padding-bottom:170px}
+body.badge .sheet{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+body.badge .pv{padding-bottom:70px}
+body.badge .sbot{bottom:62px}
+.nav{z-index:40}
+.story{cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
+.vw{position:fixed;inset:0;z-index:60}
+.vw.post{background:var(--bg);overflow:auto}
+.pv{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 20px}
+.pvtop{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pvtop .auth{display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0}
+.acts{display:flex;gap:8px;align-items:center;margin:10px 0 0}
+button.lk{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:6px 12px;border-radius:99px;font-size:15px}
+button.lk.on{border-color:var(--acc)}
+.pic{cursor:pointer}
+.cm{padding:8px 0}.cmh{display:flex;gap:8px;align-items:center;margin-bottom:2px}.cmh b{cursor:pointer}
+.av.xs{width:22px;height:22px;font-size:11px}
+.cma{display:flex;gap:14px;margin-top:2px}
+button.link{background:none;color:var(--mute);padding:0;font-size:13px;font-weight:600}
+.thread{margin-left:12px;padding-left:10px;border-left:2px solid var(--line)}
+.thread.flat{margin-left:0;padding-left:0;border-left:0}
+.cmbar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);margin-top:12px}
+.chip{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin-bottom:6px}
+.cell{cursor:pointer}
+.vw.story{background:#000;display:flex;justify-content:center}
+.stage{position:relative;width:100%;max-width:480px;height:100%;background:#111;color:#fff;overflow:hidden}
+.stage .bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;font:800 26px/1.25 Manrope,sans-serif;word-break:break-word}
+.stage .bg.txt{background:linear-gradient(160deg,#3d5afe,#ffc93c);color:#111}
+.stage .bg img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.stage .cap{position:absolute;left:0;right:0;bottom:90px;padding:40px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.7));font-size:17px}
+.bars{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;display:flex;gap:4px;z-index:3}
+.bar{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden;display:block;position:relative}
+.bar.done::after,.bar.run::after{content:"";position:absolute;inset:0;background:#fff;transform-origin:left}
+.bar.run::after{animation:fill 5s linear forwards}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.shead{position:absolute;top:calc(20px + env(safe-area-inset-top,0px));left:10px;right:10px;display:flex;align-items:center;gap:8px;z-index:3;font-size:14px}
+.shead .x{margin-left:auto;background:rgba(0,0,0,.4);color:#fff;border-radius:50%;width:34px;height:34px;padding:0;font-size:20px}
+.tap{position:absolute;top:80px;bottom:100px;background:transparent;border:0;border-radius:0;padding:0;z-index:2}
+.tap.l{left:0;width:35%}.tap.r{left:35%;right:0}
+.sbot{position:absolute;left:0;right:0;bottom:0;padding:12px 12px calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:3}
+.sbot button{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3);padding:8px 14px}
+.sbot button.lk.on{border-color:#ff5a7a}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <nav class="nav hide" id="nav"></nav>
 <div id="sheet" class="hide"></div>
+<div id="viewer" class="hide"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
 const configured=typeof SUPABASE_URL!=='undefined'&&!String(SUPABASE_URL).startsWith('ВСТАВЬ');
 const sb=configured?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-let me=null,tab='feed',mode='in',invite='',sheet=null,pick=null,D={profiles:[],plans:[],members:[],posts:[],msgs:[]};
+const VERSION='0.2.2';
+let me=null,tab='feed',prevTab='feed',profId=null,mode='in',invite='',sheet=null,pick=null,view=null,replyTo=null,storyT=null,D={profiles:[],plans:[],members:[],posts:[],msgs:[],likes:[],comments:[]};
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'сейчас':m<60?m+' мин назад':m<1440?Math.round(m/60)+' ч назад':Math.round(m/1440)+' дн назад'};
@@ -124,18 +169,20 @@ async function start(){
   if(!p){await sb.auth.signOut();me=null;render();return}
   me=p;await load();render();
   if(!window.chan){window.chan=sb.channel('all');
-    ['profiles','plans','plan_members','posts','messages'].forEach(t=>chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>load().then(render)));
+    ['profiles','plans','plan_members','posts','messages','post_likes','comments'].forEach(t=>chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>load().then(render)));
     chan.subscribe();}
 }
 async function load(){
   const since=new Date(Date.now()-864e5).toISOString();
-  const [a,b,c,d,e]=await Promise.all([
+  const [a,b,c,d,e,f,g]=await Promise.all([
     sb.from('profiles').select('*').order('created_at'),
     sb.from('plans').select('*').order('created_at',{ascending:false}),
     sb.from('plan_members').select('*'),
     sb.from('posts').select('*').or(`kind.eq.post,created_at.gte.${since}`).order('created_at',{ascending:false}).limit(300),
-    sb.from('messages').select('*').order('created_at',{ascending:false}).limit(200)]);
-  D={profiles:a.data||[],plans:b.data||[],members:c.data||[],posts:d.data||[],msgs:(e.data||[]).reverse()};
+    sb.from('messages').select('*').order('created_at',{ascending:false}).limit(200),
+    sb.from('post_likes').select('*'),
+    sb.from('comments').select('*').order('created_at').limit(2000)]);
+  D={profiles:a.data||[],plans:b.data||[],members:c.data||[],posts:d.data||[],msgs:(e.data||[]).reverse(),likes:f.data||[],comments:g.data||[]};
   const mm=D.profiles.find(p=>p.id===me.id);if(mm)me=mm;
 }
 
@@ -160,11 +207,12 @@ function render(){
     <button class="plusbtn" aria-label="Создать" onclick="openSheet('menu')">＋</button>
     <button class="${on('plans')}" onclick="setTab('plans')"><span>📸</span>Сборы</button>
     <button class="${on('me')}" onclick="setTab('me')"><span>${av(me,'sm')}</span>Аккаунт</button>`;
-    app.innerHTML=`<div class="top"><h2>Наша компания</h2>${tab==='admin'?'<button class="ghost" onclick="setTab(\'me\')">← Назад</button>':''}</div>`+VIEWS[tab]();
+    app.innerHTML=`<div class="top"><h2>Наша компания</h2>${tab==='admin'?'<button class="ghost" onclick="setTab(\'me\')">← Назад</button>':tab==='user'?'<button class="ghost" onclick="setTab(prevTab)">← Назад</button>':''}</div>`+VIEWS[tab]();
     const c=$('#chatbox');if(c)c.scrollTop=c.scrollHeight;
   }
   for(const k in keep){const el=document.getElementById(k);if(el)el.value=keep[k]}
   if(foc&&document.getElementById(foc))document.getElementById(foc).focus();
+  if(me&&view&&view.type==='post')renderViewer();
 }
 const setTab=t=>{tab=t;window.scrollTo(0,0);t==='admin'?loadInvite():render()};
 const del=(t,id,by,cls='sm')=>(by===me.id||isAdmin())?`<button class="ghost ${cls}" onclick="rm('${t}',${id})">Удалить</button>`:'';
@@ -173,10 +221,12 @@ const VIEWS={
 feed(){
   const now=Date.now();
   const st=D.posts.filter(p=>p.kind==='story'&&now-new Date(p.created_at)<864e5).map(p=>
-    `<div class="story ${p.image_url?'img':''}" ${p.image_url?`style="background-image:linear-gradient(transparent 45%,rgba(0,0,0,.65)),url('${esc(p.image_url)}')"`:''}>${esc(p.body)}<small>${esc(nick(p.author))} · ${ago(p.created_at)}</small>${del('posts',p.id,p.author)}</div>`).join('');
+    `<div class="story ${p.image_url?'img':''}" onclick="openStory(${p.id})" ${p.image_url?`style="background-image:linear-gradient(transparent 45%,rgba(0,0,0,.65)),url('${esc(p.image_url)}')"`:''}><span class="stx">${esc(p.body)}</span><small>${esc(nick(p.author))} · ${ago(p.created_at)}</small></div>`).join('');
   const pubs=D.posts.filter(p=>p.kind==='post').map(p=>
-    `<div class="card pub"><div class="row2">${av(prof(p.author),'sm')}<b>${esc(nick(p.author))}</b><span class="mute">${ago(p.created_at)}</span>${del('posts',p.id,p.author)}</div>
-    ${p.image_url?`<img class="pic" src="${esc(p.image_url)}" loading="lazy" alt="">`:''}${p.body?`<p style="margin:10px 0 0">${esc(p.body)}</p>`:''}</div>`).join('');
+    `<div class="card pub"><div class="row2" onclick="openProfile('${p.author||''}')" style="cursor:pointer">${av(prof(p.author),'sm')}<b>${esc(nick(p.author))}</b><span class="mute">${ago(p.created_at)}</span></div>
+    ${p.image_url?`<img class="pic" onclick="openPost(${p.id})" src="${esc(p.image_url)}" loading="lazy" alt="">`:''}
+    <div class="acts">${lkBtn(p.id)}<button class="ghost sm" onclick="openPost(${p.id})">💬 ${nCm(p.id)}</button></div>
+    ${p.body?`<p style="margin:8px 0 0">${esc(p.body)}</p>`:''}</div>`).join('');
   return (st?`<div class="stories">${st}</div>`:'')+(pubs||'<p class="mute">Пока пусто. Нажми ＋ и опубликуй первое фото или историю.</p>');
 },
 chat(){
@@ -196,7 +246,13 @@ me(){
   return `<div class="prof"><label class="avbig" title="Сменить фото"><input type="file" accept="image/*" hidden onchange="setAvatar(this)">${av(me,'xl')}<em>＋</em></label>
   <div><h2 style="font-size:22px">${esc(me.nick)}</h2><div class="mute">${isAdmin()?'админ':'участник'}</div><div style="margin-top:6px"><b>${mine.length}</b> <span class="mute">публикаций</span></div></div></div>
   <div class="row" style="margin-bottom:16px">${isAdmin()?'<button class="ghost" onclick="setTab(\'admin\')">⚙️ Админ-панель</button>':''}<button class="ghost" onclick="logout()">Выйти</button></div>
-  ${mine.length?`<div class="grid">${mine.map(p=>`<div class="cell"><img src="${esc(p.image_url)}" loading="lazy" alt="">${p.author===me.id?`<button class="x" aria-label="Удалить" onclick="rm('posts',${p.id})">×</button>`:''}</div>`).join('')}</div>`:'<p class="mute">Публикаций пока нет. Нажми ＋ и выбери «Публикация».</p>'}`;
+  ${mine.length?grid(mine,true):'<p class="mute">Публикаций пока нет. Нажми ＋ и выбери «Публикация».</p>'}
+  <p class="mute" style="text-align:center;margin-top:24px;font-size:12px">Версия ${VERSION}</p>`;
+},
+user(){
+  const p=prof(profId);if(!p.id)return '<p class="mute">Профиль не найден.</p>';
+  const posts=D.posts.filter(x=>x.author===p.id&&x.kind==='post'&&x.image_url);
+  return `<div class="prof">${av(p,'xl')}<div><h2 style="font-size:22px">${esc(p.nick)}</h2><div class="mute">${p.role==='admin'?'админ':'участник'}</div><div style="margin-top:6px"><b>${posts.length}</b> <span class="mute">публикаций</span></div></div></div>`+(posts.length?grid(posts,false):'<p class="mute">Публикаций пока нет.</p>');
 },
 admin(){
   const L=D.profiles.map(p=>`<div class="card"><div class="row2" style="display:flex;gap:10px;align-items:center">${av(p,'sm')}<b>${esc(p.nick)}</b> <span class="pill">${p.role==='admin'?'админ':'участник'}</span></div>
@@ -250,13 +306,99 @@ const run=async(p)=>{const r=await p;if(r.error)alert(errText(r.error));await lo
 async function loadInvite(){const r=await sb.rpc('get_invite');invite=r.data||'';render()}
 const joinPlan=(id,on)=>run(on?sb.from('plan_members').delete().eq('plan_id',id).eq('user_id',me.id):sb.from('plan_members').insert({plan_id:id}));
 const send=()=>{const t=$('#ct').value.trim();if(!t)return;$('#ct').value='';run(sb.from('messages').insert({body:t}))};
-const rm=(t,id)=>{if(confirm('Удалить?'))run(sb.from(t).delete().eq('id',id))};
+const rm=(t,id)=>{if(!confirm('Удалить?'))return;if(view)closeView();run(sb.from(t).delete().eq('id',id))};
 const role=(id,r)=>run(sb.rpc('set_role',{target:id,new_role:r}));
 const kick=id=>{if(confirm('Исключить участника?'))run(sb.rpc('remove_member',{target:id}))};
 const setInvite=async()=>{const c=$('#inv').value.trim();const r=await sb.rpc('change_invite',{new_code:c});if(r.error)alert(errText(r.error));else{invite=c;alert('Код сохранён')}};
 async function setAvatar(inp){const f=inp.files[0];if(!f)return;
   try{const url=await upload(f,400,'avatar');const u=await sb.from('profiles').update({avatar_url:url}).eq('id',me.id);if(u.error)throw u.error;await load();render()}
   catch(e){alert(errText(e))}}
+
+
+/* ---------- лайки ---------- */
+const nLikes=pid=>D.likes.filter(l=>l.post_id===pid).length;
+const isLiked=pid=>D.likes.some(l=>l.post_id===pid&&l.user_id===me.id);
+const nCm=pid=>D.comments.filter(c=>c.post_id===pid).length;
+const lkIn=pid=>(isLiked(pid)?'❤️':'🤍')+' '+nLikes(pid);
+const lkBtn=pid=>`<button class="lk ${isLiked(pid)?'on':''}" data-p="${pid}" onclick="event.stopPropagation();toggleLike(${pid})">${lkIn(pid)}</button>`;
+function paintLikes(){document.querySelectorAll('.lk').forEach(b=>{const pid=+b.dataset.p;b.classList.toggle('on',isLiked(pid));b.innerHTML=lkIn(pid)})}
+async function toggleLike(pid){
+  const had=isLiked(pid);
+  D.likes=had?D.likes.filter(l=>!(l.post_id===pid&&l.user_id===me.id)):D.likes.concat({post_id:pid,user_id:me.id});
+  paintLikes();
+  const r=had?await sb.from('post_likes').delete().eq('post_id',pid).eq('user_id',me.id):await sb.from('post_likes').insert({post_id:pid});
+  if(r.error){alert(errText(r.error));await load();paintLikes()}
+}
+const grid=(arr,own)=>`<div class="grid">${arr.map(p=>`<div class="cell" onclick="openPost(${p.id})"><img src="${esc(p.image_url)}" loading="lazy" alt="">${own?`<button class="x" aria-label="Удалить" onclick="event.stopPropagation();rm('posts',${p.id})">×</button>`:''}</div>`).join('')}</div>`;
+
+/* ---------- профиль другого участника ---------- */
+function openProfile(id){
+  if(!id)return;closeView();
+  if(id===me.id){setTab('me');return}
+  if(tab!=='user')prevTab=tab;profId=id;tab='user';window.scrollTo(0,0);render();
+}
+function closeView(){clearTimeout(storyT);view=null;replyTo=null;const v=$('#viewer');v.className='hide';v.innerHTML=''}
+
+/* ---------- истории на весь экран ---------- */
+function openStory(id){
+  const now=Date.now(),all=D.posts.filter(p=>p.kind==='story'&&now-new Date(p.created_at)<864e5);
+  const list=[...new Set(all.map(p=>p.author))].flatMap(a=>all.filter(p=>p.author===a).sort((x,y)=>new Date(x.created_at)-new Date(y.created_at)));
+  view={type:'story',list:list.map(p=>p.id),i:Math.max(0,list.findIndex(p=>p.id===id))};renderStory();
+}
+function storyGo(d){
+  const n=view.i+d;if(n>=view.list.length){closeView();return}
+  view.i=Math.max(0,n);renderStory();
+}
+function renderStory(){
+  clearTimeout(storyT);
+  const el=$('#viewer'),p=D.posts.find(x=>x.id===view.list[view.i]);
+  if(!p){closeView();return}
+  const bars=view.list.map((id,k)=>({id,k})).filter(o=>(D.posts.find(x=>x.id===o.id)||{}).author===p.author)
+    .map(o=>`<i class="bar ${o.k<view.i?'done':o.k===view.i?'run':''}"></i>`).join('');
+  el.className='vw story';
+  el.innerHTML=`<div class="stage"><div class="bg ${p.image_url?'':'txt'}">${p.image_url?`<img src="${esc(p.image_url)}" alt="">`:esc(p.body)}</div>
+  ${p.image_url&&p.body?`<div class="cap">${esc(p.body)}</div>`:''}
+  <div class="bars">${bars}</div>
+  <div class="shead" onclick="openProfile('${p.author||''}')" style="cursor:pointer">${av(prof(p.author),'sm')}<b>${esc(nick(p.author))}</b><span style="opacity:.7">${ago(p.created_at)}</span><button class="x" aria-label="Закрыть" onclick="event.stopPropagation();closeView()">×</button></div>
+  <button class="tap l" aria-label="Назад" onclick="storyGo(-1)"></button><button class="tap r" aria-label="Дальше" onclick="storyGo(1)"></button>
+  <div class="sbot">${lkBtn(p.id)}<button onclick="openProfile('${p.author||''}')">👤 Профиль</button>${(p.author===me.id||isAdmin())?`<button onclick="rm('posts',${p.id})">Удалить</button>`:''}</div></div>`;
+  storyT=setTimeout(()=>storyGo(1),5000);
+}
+
+/* ---------- публикация и комментарии ---------- */
+function openPost(id){view={type:'post',id};replyTo=null;renderViewer()}
+function renderViewer(){
+  const el=$('#viewer'),p=D.posts.find(x=>x.id===view.id);
+  if(!p){closeView();return}
+  const old=$('#cm'),val=old?old.value:'',foc=old&&document.activeElement===old,sc=el.scrollTop;
+  const kids=pid=>D.comments.filter(c=>c.post_id===p.id&&(c.parent_id||null)===pid);
+  const node=(c,d)=>{const k=kids(c.id);return `<div class="cm"><div class="cmh">${av(prof(c.author),'xs')}<b onclick="openProfile('${c.author||''}')">${esc(nick(c.author))}</b><span class="mute">${ago(c.created_at)}</span></div>
+    <div>${esc(c.body)}</div><div class="cma"><button class="link" onclick="reply(${c.id})">Ответить</button>${(c.author===me.id||isAdmin())?`<button class="link" onclick="rmC(${c.id})">Удалить</button>`:''}</div></div>`+(k.length?`<div class="thread ${d>=2?'flat':''}">${k.map(x=>node(x,d+1)).join('')}</div>`:'')};
+  const tree=kids(null).map(c=>node(c,0)).join('');
+  const rc=replyTo&&D.comments.find(c=>c.id===replyTo);
+  el.className='vw post';
+  el.innerHTML=`<div class="pv"><div class="pvtop"><button class="ghost sm" onclick="closeView()">← Назад</button>
+    <div class="auth" onclick="openProfile('${p.author||''}')">${av(prof(p.author),'sm')}<b>${esc(nick(p.author))}</b><span class="mute">${ago(p.created_at)}</span></div>${del('posts',p.id,p.author)}</div>
+    ${p.image_url?`<img class="pic" src="${esc(p.image_url)}" alt="">`:''}
+    <div class="acts">${lkBtn(p.id)}<span class="mute">💬 ${nCm(p.id)}</span></div>
+    ${p.body?`<p style="margin:10px 0 0">${esc(p.body)}</p>`:''}
+    <h3 style="font-size:15px;margin:18px 0 6px">Комментарии</h3>${tree||'<p class="mute">Пока нет комментариев. Напиши первым.</p>'}
+    <div class="cmbar">${rc?`<div class="chip"><span>Ответ для ${esc(nick(rc.author))}</span><button class="link" onclick="replyTo=null;renderViewer()">Отмена</button></div>`:''}
+    <div class="row"><input id="cm" maxlength="500" placeholder="${rc?'Твой ответ…':'Комментарий…'}" style="margin:0" onkeydown="if(event.key==='Enter')addComment()"><button style="flex:none" onclick="addComment()">Отправить</button></div></div></div>`;
+  const nw=$('#cm');nw.value=val;if(foc)nw.focus();el.scrollTop=sc;
+}
+function reply(id){replyTo=id;renderViewer();$('#cm').focus()}
+async function addComment(){
+  const t=$('#cm').value.trim();if(!t)return;
+  const r=await sb.from('comments').insert({post_id:view.id,parent_id:replyTo,body:t});
+  if(r.error){alert(errText(r.error));return}
+  replyTo=null;$('#cm').value='';await load();renderViewer();
+}
+const rmC=id=>{if(confirm('Удалить комментарий? Ответы на него тоже удалятся.'))run(sb.from('comments').delete().eq('id',id))};
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&view)closeView()});
+const chkBadge=()=>document.body.classList.toggle('badge',!!document.getElementById('nl-badge-frame'));
+new MutationObserver(chkBadge).observe(document.body,{childList:true});chkBadge();
 
 if(!configured){$('#app').innerHTML='<div class="card"><b>Сайт ещё не подключён</b><p class="mute">Открой файл config.js и впиши Project URL и anon public key.</p></div>'}else start();
 </script>
