@@ -40,28 +40,63 @@ a.btn{display:inline-block;text-decoration:none;font-weight:600;border-radius:12
 .pill{display:inline-block;border-radius:99px;padding:2px 10px;background:var(--bg);font-size:13px;margin:2px 4px 0 0}
 .hide{display:none}
 button.sm{padding:4px 10px;font-size:12px;margin-top:6px}
+.nav{align-items:center}
+.nav button.plusbtn{flex:none;width:52px;height:52px;max-width:52px;border-radius:50%;background:var(--acc);color:var(--accink);font-size:28px;line-height:1;padding:0;margin:0 6px}
+.av{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--acc);color:var(--accink);display:inline-flex;align-items:center;justify-content:center;font:800 16px Manrope,sans-serif;font-style:normal;flex:none}
+.av.sm{width:28px;height:28px;font-size:13px}
+.av.xl{width:92px;height:92px;font-size:36px}
+.nav button.on .av{outline:2px solid var(--acc);outline-offset:2px}
+.nav button span{height:30px;display:flex;align-items:center;justify-content:center}
+.story.img{color:#fff;background-size:cover;background-position:center;min-height:190px;width:130px}
+.pub .row2{display:flex;gap:8px;align-items:center;margin-bottom:10px}.pub .row2 .mute{margin-left:auto}
+.pic{width:100%;border-radius:12px;display:block}
+.prof{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+.avbig{position:relative;cursor:pointer;display:block}
+.avbig em{position:absolute;right:0;bottom:0;background:var(--acc);color:var(--accink);width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;border:2px solid var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.cell{position:relative;aspect-ratio:1;overflow:hidden;border-radius:8px;background:var(--card)}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.cell .x{position:absolute;top:4px;right:4px;padding:0;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:16px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:90vh;overflow:auto}
+.opt{width:100%;text-align:left;margin-bottom:8px;font-size:16px}
+.opt small{display:block;font-weight:400;color:var(--mute);font-size:13px;margin-top:2px}
+.pickbox{display:flex;align-items:center;justify-content:center;min-height:130px;border:1px dashed var(--line);border-radius:14px;margin:0 0 10px;cursor:pointer;overflow:hidden;color:var(--mute)}
+.pickbox img{max-width:100%;max-height:260px;display:block}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <nav class="nav hide" id="nav"></nav>
+<div id="sheet" class="hide"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 <script>
-const SUPABASE_URL='https://dpakhtcanmyxkvvuppmp.supabase.co';
-const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRwYWtodGNhbm15eGt2dnVwcG1wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTk3NjksImV4cCI6MjExMTQ3NTc2OX0.oZTJ3Ol8jZUr085JKx49118JKV8aZKiAC58siaUF0TY';
-const sb=SUPABASE_URL.startsWith('ВСТАВЬ')?null:supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let me=null,tab='plans',mode='in',call='video',invite='',D={profiles:[],plans:[],members:[],posts:[],msgs:[]};
+const configured=typeof SUPABASE_URL!=='undefined'&&!String(SUPABASE_URL).startsWith('ВСТАВЬ');
+const sb=configured?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+let me=null,tab='feed',mode='in',invite='',sheet=null,pick=null,D={profiles:[],plans:[],members:[],posts:[],msgs:[]};
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'сейчас':m<60?m+' мин назад':Math.round(m/60)+' ч назад'};
-const nick=id=>(D.profiles.find(p=>p.id===id)||{nick:'удалён'}).nick;
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'сейчас':m<60?m+' мин назад':m<1440?Math.round(m/60)+' ч назад':Math.round(m/1440)+' дн назад'};
+const prof=id=>D.profiles.find(p=>p.id===id)||{nick:'удалён'};
+const nick=id=>prof(id).nick;
 const isAdmin=()=>me&&me.role==='admin';
+const av=(p,c='')=>p.avatar_url?`<img class="av ${c}" src="${esc(p.avatar_url)}" alt="">`:`<i class="av ${c}">${esc((p.nick||'?')[0].toUpperCase())}</i>`;
 const ERR={wrong_code:'Код не подходит. Попроси друга прислать правильный',nick_taken:'Этот ник уже занят',forbidden:'Нет прав для этого действия',last_admin:'Нельзя снять последнего админа',short_code:'Код должен быть не короче четырёх символов',cannot_remove_self:'Себя исключить нельзя'};
 const errText=e=>{const t=(e&&e.message)||'';for(const k in ERR)if(t.includes(k))return ERR[k];if(/invalid login/i.test(t))return 'Неверный ник или пароль';return 'Ошибка: '+t};
 async function mail(n){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(n.trim().toLowerCase()));
   return Array.from(new Uint8Array(h)).slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('')+'@gmail.com'}
-const room=()=>'company-'+(sessionStorage.getItem('rm')||'room');
 
+/* ---------- фото ---------- */
+function shrink(file,max=1080){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('Не удалось обработать фото')),'image/jpeg',.82)};
+  im.onerror=()=>rej(new Error('Не удалось открыть фото'));im.src=u})}
+async function upload(file,max,name){const b=await shrink(file,max);const path=`${me.id}/${name}-${Date.now()}.jpg`;
+  const r=await sb.storage.from('media').upload(path,b,{contentType:'image/jpeg'});if(r.error)throw r.error;
+  return sb.storage.from('media').getPublicUrl(path).data.publicUrl}
+
+/* ---------- вход ---------- */
 async function auth(){
   const n=$('#nick').value.trim(),pw=$('#pw').value,code=mode==='up'?$('#code').value.trim():'',err=$('#err');
   if(n.length<2){err.textContent='Ник должен быть не короче двух символов';return}
@@ -75,15 +110,13 @@ async function auth(){
     if(r.error){err.textContent=errText(r.error);return}
     const j=await sb.rpc('join_company',{p_code:code,p_nick:n});
     if(j.error){await sb.auth.signOut();err.textContent=errText(j.error);return}
-    sessionStorage.setItem('rm',code.toLowerCase().replace(/[^a-zа-я0-9]/gi,''));
   }else{
     r=await sb.auth.signInWithPassword({email,password:pw});
     if(r.error){err.textContent=errText(r.error);return}
   }
   await start();
 }
-async function logout(){await sb.auth.signOut();me=null;render()}
-
+async function logout(){await sb.auth.signOut();me=null;tab='feed';render()}
 async function start(){
   const {data:{user}}=await sb.auth.getUser();
   if(!user){me=null;render();return}
@@ -100,18 +133,19 @@ async function load(){
     sb.from('profiles').select('*').order('created_at'),
     sb.from('plans').select('*').order('created_at',{ascending:false}),
     sb.from('plan_members').select('*'),
-    sb.from('posts').select('*').gte('created_at',since).order('created_at',{ascending:false}),
+    sb.from('posts').select('*').or(`kind.eq.post,created_at.gte.${since}`).order('created_at',{ascending:false}).limit(300),
     sb.from('messages').select('*').order('created_at',{ascending:false}).limit(200)]);
   D={profiles:a.data||[],plans:b.data||[],members:c.data||[],posts:d.data||[],msgs:(e.data||[]).reverse()};
   const mm=D.profiles.find(p=>p.id===me.id);if(mm)me=mm;
 }
 
+/* ---------- отрисовка ---------- */
 function render(){
   const app=$('#app'),nav=$('#nav'),keep={},foc=document.activeElement&&document.activeElement.id;
   document.querySelectorAll('#app input,#app textarea').forEach(e=>keep[e.id]=e.value);
   if(!me){
     nav.classList.add('hide');
-    app.innerHTML=`<div class="hero"><h1>Наша компания</h1><p class="mute">Закрытое место для своих: сборы, сторис, чат и созвоны.</p></div>
+    app.innerHTML=`<div class="hero"><h1>Наша компания</h1><p class="mute">Закрытое место для своих: сборы, сторис и чат.</p></div>
     <div class="card"><div class="row" style="margin-bottom:10px"><button class="${mode==='in'?'':'ghost'}" onclick="mode='in';render()">Войти</button><button class="${mode==='up'?'':'ghost'}" onclick="mode='up';render()">Регистрация</button></div>
     <input id="nick" placeholder="Ник" maxlength="20" autocomplete="username">
     <input id="pw" type="password" placeholder="Пароль (от 6 символов)" autocomplete="${mode==='in'?'current-password':'new-password'}">
@@ -120,58 +154,111 @@ function render(){
     <button style="width:100%" onclick="auth()">${mode==='in'?'Войти':'Создать аккаунт'}</button></div>`;
   }else{
     nav.classList.remove('hide');
-    const T=[['plans','📸','Сборы'],['feed','💬','Лента'],['chat','📞','Чат'],['call','🎧','Созвон']];
-    if(isAdmin())T.push(['admin','⚙️','Админ']);
-    nav.innerHTML=T.map(t=>`<button class="${tab===t[0]?'on':''}" onclick="tab='${t[0]}';if(tab==='admin')loadInvite();else render()"><span>${t[1]}</span>${t[2]}</button>`).join('');
-    app.innerHTML=`<div class="top"><h2>Наша компания</h2><button class="ghost" onclick="logout()">Выйти (${esc(me.nick)})</button></div>`+VIEWS[tab]();
+    const on=t=>(tab===t||(t==='me'&&tab==='admin'))?'on':'';
+    nav.innerHTML=`<button class="${on('feed')}" onclick="setTab('feed')"><span>🏠</span>Лента</button>
+    <button class="${on('chat')}" onclick="setTab('chat')"><span>💬</span>Чат</button>
+    <button class="plusbtn" aria-label="Создать" onclick="openSheet('menu')">＋</button>
+    <button class="${on('plans')}" onclick="setTab('plans')"><span>📸</span>Сборы</button>
+    <button class="${on('me')}" onclick="setTab('me')"><span>${av(me,'sm')}</span>Аккаунт</button>`;
+    app.innerHTML=`<div class="top"><h2>Наша компания</h2>${tab==='admin'?'<button class="ghost" onclick="setTab(\'me\')">← Назад</button>':''}</div>`+VIEWS[tab]();
     const c=$('#chatbox');if(c)c.scrollTop=c.scrollHeight;
   }
   for(const k in keep){const el=document.getElementById(k);if(el)el.value=keep[k]}
   if(foc&&document.getElementById(foc))document.getElementById(foc).focus();
 }
-const del=(t,id,by)=>(by===me.id||isAdmin())?`<button class="ghost sm" onclick="rm('${t}',${id})">Удалить</button>`:'';
+const setTab=t=>{tab=t;window.scrollTo(0,0);t==='admin'?loadInvite():render()};
+const del=(t,id,by,cls='sm')=>(by===me.id||isAdmin())?`<button class="ghost ${cls}" onclick="rm('${t}',${id})">Удалить</button>`:'';
 
 const VIEWS={
-plans(){
-  const list=D.plans.map(p=>{const g=D.members.filter(m=>m.plan_id===p.id),on=g.some(m=>m.user_id===me.id);
-    return `<div class="card"><b>${esc(p.title)}</b><div class="mute">${esc(p.place_time||'время не указано')} · от ${esc(nick(p.author))}</div>
-    <div>${g.map(m=>`<span class="pill">${esc(nick(m.user_id))}</span>`).join('')}</div>
-    <div class="row" style="margin-top:10px"><button class="${on?'ghost':''}" onclick="go(${p.id},${on})">${on?'Не пойду':'Иду'}</button>${del('plans',p.id,p.author)}</div></div>`}).join('');
-  return `<div class="card"><b>Собрать друзей</b><input id="pt" placeholder="Что делаем? Например, шашлыки"><input id="pl" placeholder="Когда и где?"><button onclick="addPlan()">Создать сбор</button></div>`+(list||'<p class="mute">Сборов пока нет. Создай первый и позови друзей.</p>');
-},
 feed(){
-  const st=D.posts.map(p=>`<div class="story">${esc(p.body)}<small>${esc(nick(p.author))} · ${ago(p.created_at)}</small>${del('posts',p.id,p.author)}</div>`).join('');
-  return `<div class="card"><b>Сторис (24 часа)</b><textarea id="st" rows="2" maxlength="500" placeholder="Чем делишься сегодня?"></textarea><button onclick="addPost()">Опубликовать</button></div>`+(st?`<div class="stories">${st}</div>`:'<p class="mute">Свежих сторис нет. Они исчезают через 24 часа.</p>');
+  const now=Date.now();
+  const st=D.posts.filter(p=>p.kind==='story'&&now-new Date(p.created_at)<864e5).map(p=>
+    `<div class="story ${p.image_url?'img':''}" ${p.image_url?`style="background-image:linear-gradient(transparent 45%,rgba(0,0,0,.65)),url('${esc(p.image_url)}')"`:''}>${esc(p.body)}<small>${esc(nick(p.author))} · ${ago(p.created_at)}</small>${del('posts',p.id,p.author)}</div>`).join('');
+  const pubs=D.posts.filter(p=>p.kind==='post').map(p=>
+    `<div class="card pub"><div class="row2">${av(prof(p.author),'sm')}<b>${esc(nick(p.author))}</b><span class="mute">${ago(p.created_at)}</span>${del('posts',p.id,p.author)}</div>
+    ${p.image_url?`<img class="pic" src="${esc(p.image_url)}" loading="lazy" alt="">`:''}${p.body?`<p style="margin:10px 0 0">${esc(p.body)}</p>`:''}</div>`).join('');
+  return (st?`<div class="stories">${st}</div>`:'')+(pubs||'<p class="mute">Пока пусто. Нажми ＋ и опубликуй первое фото или историю.</p>');
 },
 chat(){
   const m=D.msgs.map(x=>`<div class="msg ${x.author===me.id?'me':''}"><b>${esc(nick(x.author))} · ${ago(x.created_at)}</b>${esc(x.body)} ${del('messages',x.id,x.author)}</div>`).join('');
   return `<div class="card"><div id="chatbox" style="max-height:50vh;overflow:auto">${m||'<p class="mute">Сообщений нет. Напиши первым.</p>'}</div></div>
   <div class="row"><input id="ct" maxlength="1000" placeholder="Сообщение" style="margin:0" onkeydown="if(event.key==='Enter')send()"><button style="flex:none" onclick="send()">Отправить</button></div>`;
 },
-call(){
-  const url='https://meet.jit.si/'+room()+(call==='voice'?'#config.startWithVideoMuted=true':'');
-  return `<div class="card"><b>Созвон</b><p class="mute">Откроется комната Jitsi. Название комнаты зависит от кода приглашения, поэтому находят её только свои.</p>
-  <div class="row" style="margin-bottom:12px"><button class="${call==='video'?'':'ghost'}" onclick="call='video';render()">📹 Видео</button><button class="${call==='voice'?'':'ghost'}" onclick="call='voice';render()">🎧 Голос</button></div>
-  <a class="btn" href="${url}" target="_blank" rel="noopener">Начать созвон</a></div>`;
+plans(){
+  const list=D.plans.map(p=>{const g=D.members.filter(m=>m.plan_id===p.id),on=g.some(m=>m.user_id===me.id);
+    return `<div class="card"><b>${esc(p.title)}</b><div class="mute">${esc(p.place_time||'время не указано')} · от ${esc(nick(p.author))}</div>
+    <div>${g.map(m=>`<span class="pill">${esc(nick(m.user_id))}</span>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="${on?'ghost':''}" onclick="joinPlan(${p.id},${on})">${on?'Не пойду':'Иду'}</button>${del('plans',p.id,p.author,'')}</div></div>`}).join('');
+  return list||'<p class="mute">Сборов пока нет. Нажми ＋ и создай первый.</p>';
+},
+me(){
+  const mine=D.posts.filter(p=>p.author===me.id&&p.kind==='post'&&p.image_url);
+  return `<div class="prof"><label class="avbig" title="Сменить фото"><input type="file" accept="image/*" hidden onchange="setAvatar(this)">${av(me,'xl')}<em>＋</em></label>
+  <div><h2 style="font-size:22px">${esc(me.nick)}</h2><div class="mute">${isAdmin()?'админ':'участник'}</div><div style="margin-top:6px"><b>${mine.length}</b> <span class="mute">публикаций</span></div></div></div>
+  <div class="row" style="margin-bottom:16px">${isAdmin()?'<button class="ghost" onclick="setTab(\'admin\')">⚙️ Админ-панель</button>':''}<button class="ghost" onclick="logout()">Выйти</button></div>
+  ${mine.length?`<div class="grid">${mine.map(p=>`<div class="cell"><img src="${esc(p.image_url)}" loading="lazy" alt="">${p.author===me.id?`<button class="x" aria-label="Удалить" onclick="rm('posts',${p.id})">×</button>`:''}</div>`).join('')}</div>`:'<p class="mute">Публикаций пока нет. Нажми ＋ и выбери «Публикация».</p>'}`;
 },
 admin(){
-  const L=D.profiles.map(p=>`<div class="card"><b>${esc(p.nick)}</b> <span class="pill">${p.role==='admin'?'админ':'участник'}</span>
+  const L=D.profiles.map(p=>`<div class="card"><div class="row2" style="display:flex;gap:10px;align-items:center">${av(p,'sm')}<b>${esc(p.nick)}</b> <span class="pill">${p.role==='admin'?'админ':'участник'}</span></div>
   ${p.id===me.id?'<span class="mute">это ты</span>':`<div class="row" style="margin-top:10px"><button class="ghost" onclick="role('${p.id}','${p.role==='admin'?'member':'admin'}')">${p.role==='admin'?'Снять админа':'Сделать админом'}</button><button class="ghost" onclick="kick('${p.id}')">Исключить</button></div>`}</div>`).join('');
   return `<div class="card"><b>Код приглашения</b><input id="inv" value="${esc(invite)}"><button onclick="setInvite()">Сохранить код</button><p class="mute" style="margin:10px 0 0">Новый код нужен только новым участникам. Старые продолжают входить по паролю.</p></div><h2 style="font-size:16px;margin:16px 0 10px">Участники (${D.profiles.length})</h2>`+L;
 }};
 
+/* ---------- меню «Создать» ---------- */
+function openSheet(s){sheet=s;pick=null;renderSheet()}
+function closeSheet(){sheet=null;pick=null;renderSheet()}
+function onPick(inp){const f=inp.files[0];if(!f)return;pick={file:f,url:URL.createObjectURL(f)};renderSheet()}
+const picker=lbl=>`<label class="pickbox"><input type="file" accept="image/*" hidden onchange="onPick(this)">${pick?`<img src="${pick.url}" alt="">`:lbl}</label>`;
+function renderSheet(){
+  const el=$('#sheet'),keep={};
+  el.querySelectorAll('input[type=text],textarea').forEach(e=>keep[e.id]=e.value);
+  if(!sheet){el.innerHTML='';el.className='hide';return}
+  el.className='ov';el.onclick=closeSheet;
+  const go=(k,t)=>`<p class="mute" id="smsg" style="margin:0 0 8px"></p><button id="sbtn" style="width:100%" onclick="submit('${k}')">${t}</button>`;
+  const B={
+    menu:`<h2 style="font-size:18px;margin-bottom:12px">Создать</h2>
+      <button class="ghost opt" onclick="openSheet('story')">⏳ История<small>Фото или текст, исчезнет через 24 часа</small></button>
+      <button class="ghost opt" onclick="openSheet('post')">🖼️ Публикация<small>Фото с подписью, останется в профиле</small></button>
+      <button class="ghost opt" onclick="openSheet('plan')">📸 Сбор<small>Позови друзей на встречу</small></button>`,
+    story:`<h2 style="font-size:18px;margin-bottom:12px">Новая история</h2>${picker('📷 Добавить фото (по желанию)')}<textarea id="sb" rows="2" maxlength="300" placeholder="Что у тебя нового?"></textarea>${go('story','Опубликовать')}`,
+    post:`<h2 style="font-size:18px;margin-bottom:12px">Новая публикация</h2>${picker('📷 Выбрать фото')}<textarea id="sb" rows="2" maxlength="500" placeholder="Подпись (по желанию)"></textarea>${go('post','Опубликовать')}`,
+    plan:`<h2 style="font-size:18px;margin-bottom:12px">Новый сбор</h2><input type="text" id="pt" maxlength="120" placeholder="Что делаем? Например, шашлыки"><input type="text" id="pl" maxlength="120" placeholder="Когда и где?">${go('plan','Создать сбор')}`};
+  el.innerHTML=`<div class="sheet" onclick="event.stopPropagation()">${B[sheet]}${sheet==='menu'?'':'<button class="ghost" style="width:100%;margin-top:8px" onclick="closeSheet()">Отмена</button>'}</div>`;
+  for(const k in keep){const x=document.getElementById(k);if(x)x.value=keep[k]}
+}
+async function submit(kind){
+  const btn=$('#sbtn'),msg=$('#smsg');
+  if(kind==='plan'){
+    const t=$('#pt').value.trim();if(!t){msg.textContent='Напиши, что делаем';return}
+    btn.disabled=true;const r=await sb.from('plans').insert({title:t,place_time:$('#pl').value.trim()});
+    if(r.error){btn.disabled=false;msg.textContent=errText(r.error);return}
+    closeSheet();tab='plans';await load();render();return;
+  }
+  const text=$('#sb').value.trim();
+  if(kind==='post'&&!pick){msg.textContent='Выбери фото';return}
+  if(kind==='story'&&!pick&&!text){msg.textContent='Добавь текст или фото';return}
+  btn.disabled=true;btn.textContent='Загрузка…';
+  try{
+    const url=pick?await upload(pick.file,1080,'p'):null;
+    const r=await sb.from('posts').insert({body:text,kind,image_url:url});if(r.error)throw r.error;
+  }catch(e){btn.disabled=false;btn.textContent='Опубликовать';msg.textContent=errText(e);return}
+  closeSheet();tab='feed';await load();render();
+}
+
+/* ---------- действия ---------- */
 const run=async(p)=>{const r=await p;if(r.error)alert(errText(r.error));await load();render()};
 async function loadInvite(){const r=await sb.rpc('get_invite');invite=r.data||'';render()}
-const addPlan=()=>{const t=$('#pt').value.trim();if(!t){$('#pt').focus();return}const pl=$('#pl').value.trim();$('#pt').value='';$('#pl').value='';run(sb.from('plans').insert({title:t,place_time:pl}))};
-const go=(id,on)=>run(on?sb.from('plan_members').delete().eq('plan_id',id).eq('user_id',me.id):sb.from('plan_members').insert({plan_id:id}));
-const addPost=()=>{const t=$('#st').value.trim();if(!t){$('#st').focus();return}$('#st').value='';run(sb.from('posts').insert({body:t}))};
+const joinPlan=(id,on)=>run(on?sb.from('plan_members').delete().eq('plan_id',id).eq('user_id',me.id):sb.from('plan_members').insert({plan_id:id}));
 const send=()=>{const t=$('#ct').value.trim();if(!t)return;$('#ct').value='';run(sb.from('messages').insert({body:t}))};
 const rm=(t,id)=>{if(confirm('Удалить?'))run(sb.from(t).delete().eq('id',id))};
 const role=(id,r)=>run(sb.rpc('set_role',{target:id,new_role:r}));
 const kick=id=>{if(confirm('Исключить участника?'))run(sb.rpc('remove_member',{target:id}))};
 const setInvite=async()=>{const c=$('#inv').value.trim();const r=await sb.rpc('change_invite',{new_code:c});if(r.error)alert(errText(r.error));else{invite=c;alert('Код сохранён')}};
+async function setAvatar(inp){const f=inp.files[0];if(!f)return;
+  try{const url=await upload(f,400,'avatar');const u=await sb.from('profiles').update({avatar_url:url}).eq('id',me.id);if(u.error)throw u.error;await load();render()}
+  catch(e){alert(errText(e))}}
 
-if(SUPABASE_URL.startsWith('ВСТАВЬ')){document.getElementById('app').innerHTML='<div class="card"><b>Сайт ещё не подключён</b><p class="mute">Открой index.html и впиши Project URL и anon public key в первых двух строках скрипта.</p></div>'}else start();
+if(!configured){$('#app').innerHTML='<div class="card"><b>Сайт ещё не подключён</b><p class="mute">Открой файл config.js и впиши Project URL и anon public key.</p></div>'}else start();
 </script>
 </body>
 </html>

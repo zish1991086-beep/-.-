@@ -1,0 +1,2 @@
+const SUPABASE_URL='https://dpakhtcanmyxkvvuppmp.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRwYWtodGNhbm15eGt2dnVwcG1wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4OTk3NjksImV4cCI6MjExMTQ3NTc2OX0.oZTJ3Ol8jZUr085JKx49118JKV8aZKiAC58siaUF0TY';
